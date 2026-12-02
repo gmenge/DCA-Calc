@@ -6,8 +6,8 @@
   "unit": "BTC",
   "first": "2010-07-18",
   "last": "2026-12-01",
-  "close": 59600.0,
-  "rows": 856
+  "close": 59596.64,
+  "rows": 5981
  },
  {
   "id": "gold",
@@ -16,7 +16,207 @@
   "unit": "oz",
   "first": "1833-01-01",
   "last": "2026-12-01",
-  "close": 3603.0,
-  "rows": 3383
+  "close": 3611.4,
+  "rows": 8600
+ },
+ {
+  "id": "eth",
+  "name": "Ethereum",
+  "symbol": "ETH",
+  "unit": "ETH",
+  "first": "2015-08-08",
+  "last": "2026-12-01",
+  "close": 1661.2,
+  "rows": 4134
+ },
+ {
+  "id": "bnb",
+  "name": "BNB",
+  "symbol": "BNB",
+  "unit": "BNB",
+  "first": "2017-07-15",
+  "last": "2026-12-01",
+  "close": 564.76,
+  "rows": 3427
+ },
+ {
+  "id": "xrp",
+  "name": "XRP",
+  "symbol": "XRP",
+  "unit": "XRP",
+  "first": "2014-08-15",
+  "last": "2026-12-01",
+  "close": 0.94688,
+  "rows": 4492
+ },
+ {
+  "id": "sol",
+  "name": "Solana",
+  "symbol": "SOL",
+  "unit": "SOL",
+  "first": "2020-04-10",
+  "last": "2026-12-01",
+  "close": 72.4948,
+  "rows": 2427
+ },
+ {
+  "id": "doge",
+  "name": "Dogecoin",
+  "symbol": "DOGE",
+  "unit": "DOGE",
+  "first": "2014-01-23",
+  "last": "2026-12-01",
+  "close": 0.058739,
+  "rows": 4696
+ },
+ {
+  "id": "ada",
+  "name": "Cardano",
+  "symbol": "ADA",
+  "unit": "ADA",
+  "first": "2017-12-01",
+  "last": "2026-12-01",
+  "close": 0.148449,
+  "rows": 3288
+ },
+ {
+  "id": "trx",
+  "name": "TRON",
+  "symbol": "TRX",
+  "unit": "TRX",
+  "first": "2018-06-25",
+  "last": "2026-12-01",
+  "close": 0.288188,
+  "rows": 3082
+ },
+ {
+  "id": "link",
+  "name": "Chainlink",
+  "symbol": "LINK",
+  "unit": "LINK",
+  "first": "2017-09-29",
+  "last": "2026-12-01",
+  "close": 8.91317,
+  "rows": 3351
+ },
+ {
+  "id": "hype",
+  "name": "Hyperliquid",
+  "symbol": "HYPE",
+  "unit": "HYPE",
+  "first": "2024-12-13",
+  "last": "2026-12-01",
+  "close": 67.636,
+  "rows": 719
+ },
+ {
+  "id": "avax",
+  "name": "Avalanche",
+  "symbol": "AVAX",
+  "unit": "AVAX",
+  "first": "2020-09-23",
+  "last": "2026-12-01",
+  "close": 6.5043,
+  "rows": 2261
+ },
+ {
+  "id": "sui",
+  "name": "Sui",
+  "symbol": "SUI",
+  "unit": "SUI",
+  "first": "2023-08-17",
+  "last": "2026-12-01",
+  "close": 0.668692,
+  "rows": 1203
+ },
+ {
+  "id": "ltc",
+  "name": "Litecoin",
+  "symbol": "LTC",
+  "unit": "LTC",
+  "first": "2013-04-01",
+  "last": "2026-12-01",
+  "close": 42.8356,
+  "rows": 4993
+ },
+ {
+  "id": "bch",
+  "name": "Bitcoin Cash",
+  "symbol": "BCH",
+  "unit": "BCH",
+  "first": "2017-08-01",
+  "last": "2026-12-01",
+  "close": 212.22,
+  "rows": 3410
+ },
+ {
+  "id": "xlm",
+  "name": "Stellar",
+  "symbol": "XLM",
+  "unit": "XLM",
+  "first": "2015-09-30",
+  "last": "2026-12-01",
+  "close": 0.123572,
+  "rows": 4081
+ },
+ {
+  "id": "hbar",
+  "name": "Hedera",
+  "symbol": "HBAR",
+  "unit": "HBAR",
+  "first": "2019-09-18",
+  "last": "2026-12-01",
+  "close": 0.0511727,
+  "rows": 2632
+ },
+ {
+  "id": "dot",
+  "name": "Polkadot",
+  "symbol": "DOT",
+  "unit": "DOT",
+  "first": "2020-08-20",
+  "last": "2026-12-01",
+  "close": 0.667921,
+  "rows": 2295
+ },
+ {
+  "id": "shib",
+  "name": "Shiba Inu",
+  "symbol": "SHIB",
+  "unit": "SHIB",
+  "first": "2021-05-11",
+  "last": "2026-12-01",
+  "close": 3.6259e-06,
+  "rows": 2031
+ },
+ {
+  "id": "pepe",
+  "name": "Pepe",
+  "symbol": "PEPE",
+  "unit": "PEPE",
+  "first": "2023-08-17",
+  "last": "2026-12-01",
+  "close": 3.45868e-06,
+  "rows": 1203
+ },
+ {
+  "id": "uni",
+  "name": "Uniswap",
+  "symbol": "UNI",
+  "unit": "UNI",
+  "first": "2020-09-18",
+  "last": "2026-12-01",
+  "close": 4.81631,
+  "rows": 2266
+ },
+ {
+  "id": "xmr",
+  "name": "Monero",
+  "symbol": "XMR",
+  "unit": "XMR",
+  "first": "2014-05-20",
+  "last": "2026-12-01",
+  "close": 386.69,
+  "rows": 4579
  }
 ]
