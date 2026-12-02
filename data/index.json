@@ -1,0 +1,22 @@
+[
+ {
+  "id": "btc",
+  "name": "Bitcoin",
+  "symbol": "BTC",
+  "unit": "BTC",
+  "first": "2010-07-18",
+  "last": "2026-12-01",
+  "close": 59600.0,
+  "rows": 856
+ },
+ {
+  "id": "gold",
+  "name": "Gold",
+  "symbol": "XAU",
+  "unit": "oz",
+  "first": "1833-01-01",
+  "last": "2026-12-01",
+  "close": 3603.0,
+  "rows": 3383
+ }
+]
