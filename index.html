@@ -87,6 +87,18 @@ th:first-child,td:first-child{text-align:left}
 .bar div span{display:block;height:100%;border-radius:7px}
 .lose{color:var(--coral)}
 .na{padding:16px;border:1px dashed var(--line);border-radius:10px;color:var(--mute);margin-top:18px}
+.don{border-top:1px solid var(--line)}
+.wallets{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:16px;margin-top:20px}
+.wal{border:1px solid var(--line);border-radius:14px;padding:18px;display:grid;gap:12px;align-content:start;justify-items:start}
+.wal h3{margin:0;font:700 20px/1.2 "Inter Tight",Inter,sans-serif}
+.wal .net{font-size:13px;color:var(--mute);margin-top:-8px}
+.qr{width:148px;height:148px;background:#fff;border-radius:8px;overflow:hidden}
+.qr svg{display:block;width:100%;height:100%}
+.qr:empty{display:none}
+.addr{font:500 14px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;word-break:break-all;background:light-dark(#f2f6f4,#132824);padding:10px 12px;border-radius:8px;user-select:all;width:100%}
+.cp{height:44px;padding:0 18px;border-radius:10px;border:0;background:var(--g);color:#fff;font:600 15px Inter,sans-serif;cursor:pointer}
+:root:not([data-theme=light]) .cp{outline:1px solid #3d8174}
+.cp:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .err{background:#5a1d14;color:#fff;padding:14px 16px;border-radius:10px;margin-top:16px;display:none}
 @media(max-width:600px){.ctl{grid-template-columns:1fr}.f+.f{border-left:0;padding-left:0}.figs{grid-template-columns:1fr 1fr}.f{padding-right:8px}table{font-size:13px}}
 </style>
@@ -143,6 +155,35 @@ th:first-child,td:first-child{text-align:left}
 <p class="note">Where the stacks stood at the end of each calendar year (or today, for the current one).</p>
 <div class="scroll yrs"><table id="t"><thead><tr id="thr"></tr></thead><tbody></tbody></table></div>
 <p class="note" style="margin-top:22px" id="src">Prices: crypto from Coin Metrics community data (daily reference rates, plus hourly rates for the latest price); gold from COMEX gold futures (GC=F, USD per troy ounce) via Yahoo Finance from August 2000, and monthly prices from the datasets/gold-prices collection for 1833–2000, when gold was fixed at $20.67 and later $35 for long stretches. Fees, spreads, storage and taxes are not included. Past returns don't predict future ones. Not financial advice.</p>
+</div>
+</div>
+</section>
+<section class="band don" id="donate">
+<div class="wrap">
+<h2>Support this project</h2>
+<p class="note">This calculator is free and has no ads. If it helped you, a donation of any size helps keep it running. Send only the coin shown, on the network shown: coins sent on another network can be lost. The Ethereum and BNB address is the same, on two different networks.</p>
+<div class="wallets">
+<div class="wal">
+<h3>Bitcoin (BTC)</h3>
+<div class="net">Bitcoin network</div>
+<div class="qr" data-qr="16fDSwA7Tuffx1HNSTzwe9Q5BBFCd6isFx"></div>
+<div class="addr">16fDSwA7Tuffx1HNSTzwe9Q5BBFCd6isFx</div>
+<button type="button" class="cp" data-copy="16fDSwA7Tuffx1HNSTzwe9Q5BBFCd6isFx">Copy address</button>
+</div>
+<div class="wal">
+<h3>Ethereum (ETH)</h3>
+<div class="net">Ethereum mainnet (ERC-20)</div>
+<div class="qr" data-qr="0xe33ebd3ceffb54f81e683e97f2c7b3dac646c98f"></div>
+<div class="addr">0xe33ebd3ceffb54f81e683e97f2c7b3dac646c98f</div>
+<button type="button" class="cp" data-copy="0xe33ebd3ceffb54f81e683e97f2c7b3dac646c98f">Copy address</button>
+</div>
+<div class="wal">
+<h3>BNB</h3>
+<div class="net">BNB Smart Chain (BEP-20)</div>
+<div class="qr" data-qr="0xe33ebd3ceffb54f81e683e97f2c7b3dac646c98f"></div>
+<div class="addr">0xe33ebd3ceffb54f81e683e97f2c7b3dac646c98f</div>
+<button type="button" class="cp" data-copy="0xe33ebd3ceffb54f81e683e97f2c7b3dac646c98f">Copy address</button>
+</div>
 </div>
 </div>
 </section>
@@ -304,6 +345,14 @@ assetSel.addEventListener('change',()=>{st.cur=assetSel.value;location.hash=st.c
 cmpSel.addEventListener('change',()=>{st.cmp=cmpSel.value;location.hash=st.cur+(st.cmp?'-vs-'+st.cmp:'-vs-')});
 window.addEventListener('hashchange',route);
 const obs=new ResizeObserver(()=>draw());obs.observe(svg);
+// donations: copy buttons and QR codes (QR library loads after the page)
+document.addEventListener('click',async ev=>{const b=ev.target.closest('.cp');if(!b)return;const t=b.dataset.copy;let ok=false;
+  try{await navigator.clipboard.writeText(t);ok=true}catch(e){try{const box=b.previousElementSibling,r=document.createRange();r.selectNodeContents(box);const sel=getSelection();sel.removeAllRanges();sel.addRange(r);ok=document.execCommand('copy')}catch(e2){}}
+  const old='Copy address';b.textContent=ok?'Copied ✓':'Select and copy the address above';clearTimeout(b._t);b._t=setTimeout(()=>{b.textContent=old},2000)});
+function drawQR(){if(!window.qrcode)return;for(const el of document.querySelectorAll('[data-qr]')){try{const q=qrcode(0,'M');q.addData(el.dataset.qr,'Byte');q.make();const n=q.getModuleCount(),m=4,N=n+2*m;let d='';
+  for(let r=0;r<n;r++){let c=0;while(c<n){if(q.isDark(r,c)){const s0=c;while(c<n&&q.isDark(r,c))c++;d+=`M${s0+m} ${r+m}h${c-s0}v1h${s0-c}z`}else c++}}
+  el.innerHTML=`<svg viewBox="0 0 ${N} ${N}" role="img" aria-label="QR code for ${esc(el.dataset.qr)}" shape-rendering="crispEdges"><rect width="${N}" height="${N}" fill="#fff"/><path d="${d}" fill="#000"/></svg>`}catch(e){}}}
+{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js';sc.integrity='sha512-ZDSPMa/JM1D+7kdg2x3BsruQ6T/JpJo3jWDWkCZsP+5yVyp1KfESqLI+7RqB5k24F7p2cV7i2YHh/890y6P6Sw==';sc.crossOrigin='anonymous';sc.referrerPolicy='no-referrer';sc.onload=drawQR;document.head.appendChild(sc)}
 load();
 }
 </script>
