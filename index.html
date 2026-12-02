@@ -14,13 +14,21 @@ body.gold{--ac:var(--gold)}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
 .band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
-.top{background:var(--g);color:#fff;padding-top:clamp(18px,2.5vw,32px)}
+.top{background:var(--g);color:#fff;padding-top:clamp(20px,3vw,40px)}
 .wrap{max-width:1240px;margin:0 auto}
-.bar0{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 clamp(18px,3vw,30px);padding-bottom:14px;border-bottom:1px solid #2d6e62}
-.chips{display:flex;flex-wrap:wrap;gap:6px;flex:1}
-.chips button{font:600 14px Inter,sans-serif;height:40px;padding:0 14px;border-radius:20px;border:1px solid #3d8174;background:transparent;color:#cfe3dc;cursor:pointer}
-.chips button[aria-pressed=true]{background:var(--ac);border-color:var(--ac);color:var(--g)}
-.chips button:hover{color:#fff}
+.pick{position:sticky;top:0;z-index:30;background:var(--g);border-bottom:1px solid #2d6e62;padding:10px max(5vw,16px);padding-top:max(10px,env(safe-area-inset-top))}
+.pickin{display:flex;align-items:center;gap:8px}
+.chips{display:flex;gap:6px;flex:1 1 auto;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}
+.chips::-webkit-scrollbar{display:none}
+.chips button,.more{flex:none;white-space:nowrap;font:600 14px Inter,sans-serif;height:40px;padding:0 14px;border-radius:20px;border:1px solid #3d8174;background:transparent;color:#cfe3dc;cursor:pointer}
+.chips button[aria-pressed=true],.more.on{background:var(--ac);border-color:var(--ac);color:var(--g)}
+.chips button:hover,.more:hover{color:#fff}.chips button[aria-pressed=true]:hover,.more.on:hover{color:var(--g)}
+.more{position:relative;display:inline-flex;align-items:center;gap:6px}
+.more svg{width:12px;height:12px;flex:none}
+.more select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px;border:0;padding:0}
+.more:focus-within{outline:2px solid var(--ac);outline-offset:2px}
+.sn{display:none}
+@media(max-width:600px){.pick{padding-left:12px;padding-right:12px}.pickin,.chips{gap:5px}.chips button,.more{padding:0 10px;font-size:13px}.ln{display:none}.sn{display:inline}}
 h1{font:700 clamp(30px,4.4vw,50px)/1.05 "Inter Tight",Inter,sans-serif;margin:0 0 10px;text-wrap:balance}
 h1 b{color:var(--ac);white-space:nowrap}
 .sub{color:#cfe3dc;margin:0 0 26px;max-width:76ch}
@@ -31,7 +39,7 @@ h1 b{color:var(--ac);white-space:nowrap}
 .f span{font:700 clamp(22px,2.6vw,30px)/1.15 "Inter Tight",sans-serif;white-space:nowrap}
 .pos{color:var(--ac)}.neg{color:var(--coral)}
 .ctl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px 24px;align-items:end;margin:26px 0 8px}
-.ctl label,.bar0 label{font-size:14px;color:#cfe3dc;display:block;margin-bottom:6px}
+.ctl label{font-size:14px;color:#cfe3dc;display:block;margin-bottom:6px}
 .date{font:700 22px/1.2 "Inter Tight",sans-serif;color:#fff}
 input[type=range]{width:100%;height:44px;accent-color:var(--ac);cursor:pointer;margin:0}
 .opts{display:flex;gap:12px;flex-wrap:wrap}
@@ -70,12 +78,14 @@ th:first-child,td:first-child{text-align:left}
 </style>
 </head>
 <body>
+<div class="pick">
+<div class="wrap pickin">
+<div class="chips" id="chips" role="group" aria-label="Popular assets"></div>
+<label class="more" id="more"><span id="moreLbl">More</span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><select id="asset" aria-label="All assets"></select></label>
+</div>
+</div>
 <section class="band top">
 <div class="wrap">
-<div class="bar0">
-<div class="chips" id="chips" role="group" aria-label="Popular assets"></div>
-<div><select id="asset" aria-label="All assets"></select></div>
-</div>
 <h1 id="h">DCA calculator</h1>
 <p class="sub" id="sub">Loading prices…</p>
 <div class="figs">
@@ -125,7 +135,8 @@ th:first-child,td:first-child{text-align:left}
 {
 const DAY=864e5,$=id=>document.getElementById(id);
 const s=$('s'),a=$('a'),fq=$('fq'),dtIn=$('dt'),svg=$('c'),tip=$('tip'),assetSel=$('asset'),cmpSel=$('cmpSel');
-const POPULAR=['btc','gold','eth','bnb','sol','xrp'];
+const POPULAR=['btc','gold','eth','bnb','sol'];
+const SHORT={gold:'Gold'};
 const FQ={d:['a day','daily'],w:['a week','weekly'],'2w':['every 2 weeks','biweekly'],m:['a month','monthly'],q:['a quarter','quarterly']};
 const toDay=iso=>Math.floor(Date.parse(iso.slice(0,10)+'T00:00:00Z')/DAY);
 const fromDay=d=>new Date(d*DAY);
@@ -168,8 +179,9 @@ function setRange(){const X=A[st.cur],lo=X.D[0],hi=st.E-30;s.min=lo;s.max=hi;dtI
   P.push(['10 years',yb(10)],['5 years',yb(5)],['4 years',yb(4)],['2 years',yb(2)],['1 year',yb(1)]);
   const seen=new Set();$('pre').innerHTML=P.filter(p=>p[1]>=lo&&!seen.has(p[1])&&seen.add(p[1])).map(([l,d])=>`<button type="button" data-d="${d}">${l}</button>`).join('')}
 function fillPickers(){
-  $('chips').innerHTML=POPULAR.filter(id=>A[id]).map(id=>`<button type="button" data-id="${id}" aria-pressed="${id===st.cur}">${esc(A[id].name)}</button>`).join('');
+  $('chips').innerHTML=POPULAR.filter(id=>A[id]).map(id=>`<button type="button" data-id="${id}" aria-pressed="${id===st.cur}" title="${esc(A[id].name)}"><span class="ln">${esc(A[id].name)}</span><span class="sn">${esc(SHORT[id]||A[id].symbol)}</span></button>`).join('');
   assetSel.innerHTML=LIST.map(X=>`<option value="${esc(X.id)}"${X.id===st.cur?' selected':''}>${esc(X.name)} (${esc(X.symbol)}) · since ${fromDay(toDay(X.first)).getUTCFullYear()}</option>`).join('');
+  const inChips=POPULAR.includes(st.cur);$('more').classList.toggle('on',!inChips);$('moreLbl').innerHTML=inChips?`<span class="ln">More (${LIST.length-POPULAR.length})</span><span class="sn">More</span>`:`<span class="ln">${esc(A[st.cur].name)}</span><span class="sn">${esc(A[st.cur].symbol)}</span>`;
   cmpSel.innerHTML='<option value="">Nothing</option>'+LIST.filter(X=>X.id!==st.cur).map(X=>`<option value="${esc(X.id)}"${X.id===st.cmp?' selected':''}>${esc(X.name)}</option>`).join('');
 }
 function parseHash(){const h=location.hash.slice(1).toLowerCase(),[m,c]=h.split('-vs-');return {m:A[m]?m:null,c:c===''?'':A[c]?c:null}}
