@@ -38,10 +38,24 @@ h1 b{color:var(--ac);white-space:nowrap}
 .f small{display:block;color:#b9d4cb;font-size:13px}
 .f span{font:700 clamp(22px,2.6vw,30px)/1.15 "Inter Tight",sans-serif;white-space:nowrap}
 .pos{color:var(--ac)}.neg{color:var(--coral)}
-.ctl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px 24px;align-items:end;margin:26px 0 8px}
+.ctl{display:grid;grid-template-columns:1fr;gap:16px;margin:26px 0 8px}
 .ctl label{font-size:14px;color:#cfe3dc;display:block;margin-bottom:6px}
 .date{font:700 22px/1.2 "Inter Tight",sans-serif;color:#fff}
 input[type=range]{width:100%;height:44px;accent-color:var(--ac);cursor:pointer;margin:0}
+.rng{position:relative;height:44px;touch-action:pan-y}
+.trk{position:absolute;left:12px;right:12px;top:20px;height:4px;border-radius:2px;background:#2d6e62}
+.trk i{position:absolute;top:0;bottom:0;border-radius:2px;background:var(--ac)}
+.rng input{position:absolute;left:0;top:0;width:100%;height:44px;margin:0;background:none;-webkit-appearance:none;appearance:none;pointer-events:none}
+.rng input::-webkit-slider-runnable-track{height:44px;background:none;border:0}
+.rng input::-moz-range-track{height:44px;background:none;border:0}
+.rng input::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;pointer-events:auto;width:24px;height:24px;margin-top:10px;border-radius:50%;background:var(--ac);border:3px solid var(--g);box-shadow:0 0 0 1px var(--ac);cursor:grab}
+.rng input::-moz-range-thumb{pointer-events:auto;width:18px;height:18px;border-radius:50%;background:var(--ac);border:3px solid var(--g);box-shadow:0 0 0 1px var(--ac);cursor:grab}
+.rng input:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px #fff}
+.rng input:focus-visible::-moz-range-thumb{box-shadow:0 0 0 3px #fff}
+.rng input:focus-visible{outline:none}
+.endc{display:flex;gap:6px}
+.endc button{height:44px;font:600 14px Inter,sans-serif;padding:0 12px;border-radius:10px;border:1px solid #3d8174;background:transparent;color:#fff;cursor:pointer}
+.endc button[aria-pressed=true]{background:var(--ac);border-color:var(--ac);color:var(--g)}
 .opts{display:flex;gap:12px;flex-wrap:wrap}
 .amt{display:flex;align-items:center;gap:6px;background:var(--g2);border-radius:10px;padding:0 12px;height:44px}
 .amt input{width:5.5em;font:600 16px Inter,sans-serif;background:transparent;border:0;color:#fff;text-align:right}
@@ -89,16 +103,17 @@ th:first-child,td:first-child{text-align:left}
 <h1 id="h">DCA calculator</h1>
 <p class="sub" id="sub">Loading prices…</p>
 <div class="figs">
-<div class="f"><small>Worth today</small><span id="vVal">–</span></div>
+<div class="f"><small id="lVal">Worth today</small><span id="vVal">–</span></div>
 <div class="f"><small>Total put in</small><span id="vInv">–</span></div>
 <div class="f"><small>Return (ROI)</small><span id="vRoi">–</span></div>
 <div class="f"><small id="lUnits">Stacked</small><span id="vUnits">–</span></div>
 <div class="f"><small>Average buy price</small><span id="vAvg">–</span></div>
 </div>
 <div class="ctl">
-<div><label for="s">Start buying on <span class="date" id="d">–</span></label><input id="s" type="range" min="0" max="1" step="1" value="0"></div>
+<div><label for="s">From <span class="date" id="d">–</span> to <span class="date" id="d2">–</span></label><div class="rng"><div class="trk"><i id="fill"></i></div><input id="s" type="range" min="0" max="1" step="1" value="0" aria-label="Start date"><input id="e" type="range" min="0" max="1" step="1" value="1" aria-label="End date"></div></div>
 <div class="opts">
-<div><label for="dt">Exact date</label><input id="dt" class="dt" type="date"></div>
+<div><label for="dt">Start date</label><input id="dt" class="dt" type="date"></div>
+<div><label for="dtE">End date</label><div class="endc"><input id="dtE" class="dt" type="date"><button type="button" id="toToday" aria-pressed="true">Today</button></div></div>
 <div><label for="a">Amount per buy</label><div class="amt">$<input id="a" type="number" min="1" step="1" value="10" inputmode="decimal"></div></div>
 <div><label for="fq">How often</label><select id="fq"><option value="d">Daily</option><option value="w" selected>Weekly</option><option value="2w">Every 2 weeks</option><option value="m">Monthly</option><option value="q">Quarterly</option></select></div>
 <div><label for="cmpSel">Compare with</label><select id="cmpSel"></select></div>
@@ -134,7 +149,7 @@ th:first-child,td:first-child{text-align:left}
 <script>
 {
 const DAY=864e5,$=id=>document.getElementById(id);
-const s=$('s'),a=$('a'),fq=$('fq'),dtIn=$('dt'),svg=$('c'),tip=$('tip'),assetSel=$('asset'),cmpSel=$('cmpSel');
+const s=$('s'),eR=$('e'),dtE=$('dtE'),a=$('a'),fq=$('fq'),dtIn=$('dt'),svg=$('c'),tip=$('tip'),assetSel=$('asset'),cmpSel=$('cmpSel');
 const POPULAR=['btc','gold','eth','bnb','sol'];
 const SHORT={gold:'Gold'};
 const FQ={d:['a day','daily'],w:['a week','weekly'],'2w':['every 2 weeks','biweekly'],m:['a month','monthly'],q:['a quarter','quarterly']};
@@ -146,7 +161,7 @@ const fMY=d=>fromDay(d).toLocaleDateString('en-US',{month:'short',year:'numeric'
 const fM=v=>{const x=Math.abs(v);return (v<0?'-$':'$')+(x>=1e9?(x/1e9).toFixed(2)+'B':x>=1e6?(x/1e6).toFixed(2)+'M':x>=100||Number.isInteger(x)?Math.round(x).toLocaleString('en-US'):x>=1?x.toFixed(2):x>=0.01?x.toFixed(4):x.toPrecision(3))};
 const fP=v=>(v>=0?'+':'')+(Math.abs(v)>=10?Math.round(v).toLocaleString('en-US'):v.toFixed(1))+'%';
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let A={},LIST=[],LATEST={},st={start:null,amt:10,fq:'w',cur:'btc',cmp:'gold',res:{},E:0,updated:null};
+let A={},LIST=[],LATEST={},st={start:null,end:null,amt:10,fq:'w',cur:'btc',cmp:'gold',res:{},E:0,updated:null};
 const colorOf=id=>id===st.cur?(id==='gold'?'#f5c96a':'#e6f5c8'):(id==='gold'?'#f5c96a':st.cur==='gold'&&id==='btc'?'#e6f5c8':'#9ad1ff');
 function units(X,u){if(X.id==='gold')return u>=1?u.toFixed(2)+' oz':(u*31.1035).toFixed(1)+' g';if(X.id==='btc'&&u<0.01)return Math.round(u*1e8).toLocaleString('en-US')+' sats';
   const n=u>=1e6?Math.round(u).toLocaleString('en-US'):u>=100?u.toLocaleString('en-US',{maximumFractionDigits:2}):u>=1?u.toFixed(4):u.toPrecision(4);return n+' '+esc(X.symbol)}
@@ -163,16 +178,21 @@ function buyDays(S,E,f){const out=[];if(f==='d'||f==='w'||f==='2w'){const k=f===
   const step=f==='m'?1:3,base=fromDay(S),y0=base.getUTCFullYear(),m0=base.getUTCMonth(),dd=base.getUTCDate();
   for(let i=0;;i++){const y=y0+Math.floor((m0+i*step)/12),m=(m0+i*step)%12,last=new Date(Date.UTC(y,m+1,0)).getUTCDate();const d=Math.floor(Date.UTC(y,m,Math.min(dd,last))/DAY);if(d>E)break;out.push(d)}return out}
 function sampleDays(S,E){const n=Math.max(2,Math.min(700,E-S+1)),out=[];for(let i=0;i<n;i++)out.push(Math.round(S+(E-S)*i/(n-1)));return out}
-function sim(X,B,T,amt){
+const vp=(X,d)=>d>=X.lastDay?X.last:price(X,d);
+function sim(X,B,T,amt,E){
   if(!X||!X.D||B[0]<X.D[0])return null;
   let u=0,inv=0,bi=0;const ser=[];
   for(const t of T){while(bi<B.length&&B[bi]<=t){u+=amt/price(X,B[bi]);inv+=amt;bi++}const p=price(X,t);ser.push({t,inv,val:u*p,p})}
   while(bi<B.length){u+=amt/price(X,B[bi]);inv+=amt;bi++}
-  const val=u*X.last,last=ser[ser.length-1];last.val=val;last.inv=inv;last.p=X.last;
-  return {u,inv,val,roi:(val-inv)/inv*100,ser,lump:inv/price(X,B[0])*X.last,n:B.length};
+  const pE=vp(X,E),val=u*pE,last=ser[ser.length-1];last.val=val;last.inv=inv;last.p=pE;
+  return {u,inv,val,roi:(val-inv)/inv*100,ser,lump:inv/price(X,B[0])*pE,n:B.length,pE};
 }
-function setRange(){const X=A[st.cur],lo=X.D[0],hi=st.E-30;s.min=lo;s.max=hi;dtIn.min=iso(lo);dtIn.max=iso(hi);
-  if(st.start==null||st.start<lo||st.start>hi)st.start=Math.max(lo,Math.min(hi,toDay('2015-07-20')));s.value=st.start;
+function setRange(){const X=A[st.cur],lo=X.D[0],hi=st.E;
+  for(const r of [s,eR]){r.min=lo;r.max=hi}dtIn.min=dtE.min=iso(lo);dtIn.max=dtE.max=iso(hi);
+  if(st.end!=null&&(st.end<lo+30||st.end>=hi))st.end=null;
+  const endV=st.end??hi;
+  if(st.start==null||st.start<lo||st.start>endV-30)st.start=Math.max(lo,Math.min(endV-30,toDay('2015-07-20')));
+  s.value=st.start;eR.value=endV;
   const yb=y=>Math.max(lo,Math.round(st.E-y*365.25));
   const P=[['Max ('+fMY(lo)+')',lo]];
   if(st.cur==='gold')P.push(['Since 1971',toDay('1971-08-15')],['Since 2000',toDay('2000-01-01')]);
@@ -193,18 +213,21 @@ async function route(){
   try{await ensure(st.cur);if(st.cmp)await ensure(st.cmp);$('err').style.display='none'}catch(e){$('err').textContent=e.message;$('err').style.display='block';return}
   fillPickers();writeHash();setRange();run();
 }
-function save(){try{localStorage.setItem('dca3',JSON.stringify({start:st.start,amt:st.amt,fq:st.fq,cur:st.cur,cmp:st.cmp}))}catch(e){}}
+function save(){try{localStorage.setItem('dca3',JSON.stringify({start:st.start,end:st.end,amt:st.amt,fq:st.fq,cur:st.cur,cmp:st.cmp}))}catch(e){}}
 function run(){
   const X=A[st.cur];if(!X||!X.D)return;
-  const S=+s.value,amt=Math.max(1,+a.value||10),f=fq.value,E=st.E;st.start=S;st.amt=amt;st.fq=f;save();
-  dtIn.value=iso(S);
+  const S=+s.value,E=+eR.value,now=E>=st.E,amt=Math.max(1,+a.value||10),f=fq.value;st.start=S;st.end=now?null:E;st.amt=amt;st.fq=f;save();
+  dtIn.value=iso(S);dtE.value=iso(E);$('toToday').setAttribute('aria-pressed',now);
+  const lo=+s.min,span=(+s.max-lo)||1,fl=$('fill');fl.style.left=((S-lo)/span*100)+'%';fl.style.width=((E-S)/span*100)+'%';
+  s.style.zIndex=S>lo+span*0.9?3:2;eR.style.zIndex=S>lo+span*0.9?2:3;
   const B=buyDays(S,E,f),T=sampleDays(S,E);
-  const O=st.cmp?A[st.cmp]:null,r=sim(X,B,T,amt),ro=O?sim(O,B,T,amt):null;st.res={r,ro,B,T};
+  const O=st.cmp?A[st.cmp]:null,r=sim(X,B,T,amt,E),ro=O?sim(O,B,T,amt,E):null;st.res={r,ro,B,T};
+  const endTxt=now?'today':'on '+fD(E);
   const pr=FQ[f],xn=esc(X.name),on=O?esc(O.name):'';
-  for(const b of document.querySelectorAll('#pre button'))b.setAttribute('aria-pressed',+b.dataset.d===S);
-  $('d').textContent=fD(S);
-  $('h').innerHTML=`$${amt.toLocaleString('en-US')} ${pr[0]} in ${xn} since ${fMY(S)} is worth <b>${fM(r.val)}</b> today`;
-  $('sub').textContent=`${r.n.toLocaleString('en-US')} ${pr[1]} buys, ${fM(r.inv)} put in, valued at ${X.name}'s latest price (${fM(X.last)}${per(X)}${X.lastTime?', '+new Date(X.lastTime).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):', '+fD(X.lastDay)}).`+(O?(ro?` The same plan in ${O.name} would be worth ${fM(ro.val)}.`:` ${O.name} prices only start in ${fMY(O.D[0])}, so there's no comparison for this date.`):'');
+  for(const b of document.querySelectorAll('#pre button'))b.setAttribute('aria-pressed',now&&+b.dataset.d===S);
+  $('d').textContent=fD(S);$('d2').textContent=now?'today':fD(E);$('lVal').textContent=now?'Worth today':'Worth on '+fD(E);
+  $('h').innerHTML=`$${amt.toLocaleString('en-US')} ${pr[0]} in ${xn} ${now?'since '+fMY(S)+' is worth':'from '+fMY(S)+' to '+fMY(E)+' was worth'} <b>${fM(r.val)}</b> ${endTxt}`;
+  $('sub').textContent=`${r.n.toLocaleString('en-US')} ${pr[1]} buys, ${fM(r.inv)} put in, ${now?`valued at ${X.name}'s latest price (${fM(X.last)}${per(X)}${X.lastTime?', '+new Date(X.lastTime).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):', '+fD(X.lastDay)})`:`valued at ${X.name}'s price on ${fD(E)} (${fM(r.pE)}${per(X)})`}.`+(O?(ro?` The same plan in ${O.name} would ${now?'be':'have been'} worth ${fM(ro.val)}.`:` ${O.name} prices only start in ${fMY(O.D[0])}, so there's no comparison for this date.`):'');
   $('vVal').textContent=fM(r.val);$('vInv').textContent=fM(r.inv);
   const e=$('vRoi');e.textContent=fP(r.roi);e.className=r.roi>=0?'pos':'neg';
   $('lUnits').textContent=X.name+' stacked';$('vUnits').textContent=units(X,r.u);$('vAvg').textContent=fM(r.inv/r.u)+per(X);
@@ -213,19 +236,19 @@ function run(){
   if(!O){$('vsH').textContent='Head to head';$('vsNote').textContent='Pick an asset under "Compare with" to run the same plan in both.';$('vsBody').innerHTML='';}
   else{$('vsH').textContent=`${X.name} vs. ${O.name}`;
     if(ro){const mx=Math.max(r.val,ro.val,r.inv),lead=r.val>=ro.val?[X.name,r.val/ro.val]:[O.name,ro.val/r.val];
-      $('vsNote').textContent=`The same ${fM(amt)} ${pr[0]} plan from ${fD(S)}, run in both. ${lead[0]} ended ${fM(Math.abs(r.val-ro.val))} ahead${lead[1]>=1.995?` (${lead[1]>=100?Math.round(lead[1]).toLocaleString('en-US'):lead[1].toFixed(1)}× as much)`:''}.`;
+      $('vsNote').textContent=`The same ${fM(amt)} ${pr[0]} plan from ${fD(S)} to ${now?'today':fD(E)}, run in both. ${lead[0]} ended ${fM(Math.abs(r.val-ro.val))} ahead${lead[1]>=1.995?` (${lead[1]>=100?Math.round(lead[1]).toLocaleString('en-US'):lead[1].toFixed(1)}× as much)`:''}.`;
       const bar=(n,o,c)=>`<div class="bar"><small><span>${n}</span><b>${fM(o)}</b></small><div><span style="width:${(o/mx*100).toFixed(1)}%;background:${c};outline:1px solid #0002"></span></div></div>`;
-      $('vsBody').innerHTML=`<div class="bars">${bar(xn,r.val,colorOf(X.id))}${bar(on,ro.val,colorOf(O.id))}${bar('Money put in',r.inv,'#8fb8ad')}</div><table><tbody>${[['',`<b>${xn}</b>`,`<b>${on}</b>`],['ROI',fP(r.roi),fP(ro.roi)],['Stacked',units(X,r.u),units(O,ro.u)],['Average buy',fM(r.inv/r.u)+per(X),fM(ro.inv/ro.u)+per(O)],['Price today',fM(X.last)+per(X),fM(O.last)+per(O)],['Worst point',worst(r.ser),worst(ro.ser)]].map(c=>`<tr><td>${c[0]}</td><td>${c[1]}</td><td>${c[2]}</td></tr>`).join('')}</tbody></table>`;
+      $('vsBody').innerHTML=`<div class="bars">${bar(xn,r.val,colorOf(X.id))}${bar(on,ro.val,colorOf(O.id))}${bar('Money put in',r.inv,'#8fb8ad')}</div><table><tbody>${[['',`<b>${xn}</b>`,`<b>${on}</b>`],['ROI',fP(r.roi),fP(ro.roi)],['Stacked',units(X,r.u),units(O,ro.u)],['Average buy',fM(r.inv/r.u)+per(X),fM(ro.inv/ro.u)+per(O)],[now?'Price today':'Price on '+fMY(E),fM(r.pE)+per(X),fM(ro.pE)+per(O)],['Worst point',worst(r.ser),worst(ro.ser)]].map(c=>`<tr><td>${c[0]}</td><td>${c[1]}</td><td>${c[2]}</td></tr>`).join('')}</tbody></table>`;
     }else{$('vsNote').textContent='The same plan, same dates, run in both.';$('vsBody').innerHTML=`<div class="na">${on} prices start in ${fMY(O.D[0])}. Move the start date to ${fD(O.D[0])} or later to compare the two.</div>`}}
   // lump sum
   const lumpRoi=(r.lump-r.inv)/r.inv*100;
-  $('lumpNote').textContent=`${X.name}: the same ${fM(r.inv)} invested in one go on ${fD(S)} instead of spread out ${pr[1]==='biweekly'?'every 2 weeks':pr[1]}. ${r.val>=r.lump?'DCA':'All at once'} came out ahead by ${fM(Math.abs(r.val-r.lump))}.`;
-  $('t2').tBodies[0].innerHTML=[['',`<b>DCA (${pr[1]})</b>`,'<b>All at once</b>'],['Money in',fM(r.inv),fM(r.inv)],['Worth today',fM(r.val),fM(r.lump)],['ROI',fP(r.roi),fP(lumpRoi)],['Bought at',fM(r.inv/r.u)+per(X)+' avg',fM(price(X,S))+per(X)]].map(c=>`<tr><td>${c[0]}</td><td>${c[1]}</td><td>${c[2]}</td></tr>`).join('');
+  $('lumpNote').textContent=`${X.name}: the same ${fM(r.inv)} invested in one go on ${fD(S)} instead of spread out ${pr[1]==='biweekly'?'every 2 weeks':pr[1]}, valued ${endTxt}. ${r.val>=r.lump?'DCA':'All at once'} came out ahead by ${fM(Math.abs(r.val-r.lump))}.`;
+  $('t2').tBodies[0].innerHTML=[['',`<b>DCA (${pr[1]})</b>`,'<b>All at once</b>'],['Money in',fM(r.inv),fM(r.inv)],[now?'Worth today':'Worth on '+fD(E),fM(r.val),fM(r.lump)],['ROI',fP(r.roi),fP(lumpRoi)],['Bought at',fM(r.inv/r.u)+per(X)+' avg',fM(price(X,S))+per(X)]].map(c=>`<tr><td>${c[0]}</td><td>${c[1]}</td><td>${c[2]}</td></tr>`).join('');
   // years
   $('thr').innerHTML=`<th>Year end</th><th>Put in</th><th>${xn} worth</th><th>${xn} ROI</th>`+(O?`<th>${on} worth</th><th>${on} ROI</th>`:'')+`<th>${X.id==='gold'?'Gold /oz':esc(X.symbol)+' price'}</th>`+(O?`<th>${O.id==='gold'?'Gold /oz':esc(O.symbol)+' price'}</th>`:'');
   const rows=[],y0=fromDay(S).getUTCFullYear(),y1=fromDay(E).getUTCFullYear();
-  for(let y=y0;y<=y1;y++){const end=y<y1?Math.floor(Date.UTC(y,11,31)/DAY):E;if(end>=S)rows.push([y<y1?y:'Today',end])}
-  const acc=Z=>{if(!Z||B[0]<Z.D[0])return rows.map(()=>null);let u=0,inv=0,bi=0;return rows.map(([,end])=>{while(bi<B.length&&B[bi]<=end){u+=amt/price(Z,B[bi]);inv+=amt;bi++}const p=end===E?Z.last:price(Z,end);return {val:u*p,inv,p}})};
+  for(let y=y0;y<=y1;y++){const end=y<y1?Math.floor(Date.UTC(y,11,31)/DAY):E;if(end>=S)rows.push([y<y1?y:(now?'Today':fD(E)),end])}
+  const acc=Z=>{if(!Z||B[0]<Z.D[0])return rows.map(()=>null);let u=0,inv=0,bi=0;return rows.map(([,end])=>{while(bi<B.length&&B[bi]<=end){u+=amt/price(Z,B[bi]);inv+=amt;bi++}const p=vp(Z,end);return {val:u*p,inv,p}})};
   const q=o=>{if(!o)return '<td>–</td><td>–</td>';const v=(o.val-o.inv)/o.inv*100;return `<td>${fM(o.val)}</td><td class="${v<0?'lose':''}">${fP(v)}</td>`};
   const yx=acc(X),yo=O?acc(O):null;
   $('t').tBodies[0].innerHTML=rows.map(([y],j)=>`<tr><td>${y}</td><td>${fM(yx[j].inv)}</td>${q(yx[j])}${O?q(yo[j]):''}<td>${fM(yx[j].p)}</td>${O?`<td>${yo[j]?fM(yo[j].p):'–'}</td>`:''}</tr>`).reverse().join('');
@@ -266,13 +289,16 @@ async function load(){
     LIST=idx.filter(X=>X&&/^[a-z0-9]+$/.test(X.id));A={};for(const X of LIST)A[X.id]=Object.assign({},X);
     st.E=Math.max(...LIST.map(X=>toDay(X.last)),...Object.values(LATEST).map(L=>toDay(L.time)));
   }catch(e){$('sub').textContent='';$('err').textContent=e.message;$('err').style.display='block';return}
-  try{const v=JSON.parse(localStorage.getItem('dca3')||'null');if(v){st.start=v.start;a.value=+v.amt||10;if(FQ[v.fq])fq.value=v.fq;if(A[v.cur])st.cur=v.cur;if(v.cmp===''||A[v.cmp])st.cmp=v.cmp}}catch(e){}
+  try{const v=JSON.parse(localStorage.getItem('dca3')||'null');if(v){st.start=v.start;st.end=v.end??null;a.value=+v.amt||10;if(FQ[v.fq])fq.value=v.fq;if(A[v.cur])st.cur=v.cur;if(v.cmp===''||A[v.cmp])st.cmp=v.cmp}}catch(e){}
   $('status').textContent=st.updated?`Prices refresh every hour. Last update: ${new Date(st.updated).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}.`:'';
   route();
 }
-s.addEventListener('input',()=>{st.start=+s.value;run()});a.addEventListener('input',run);fq.addEventListener('change',run);
-dtIn.addEventListener('change',()=>{if(!dtIn.value)return;s.value=Math.min(+s.max,Math.max(+s.min,toDay(dtIn.value)));run()});
-$('pre').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;s.value=b.dataset.d;run()});
+s.addEventListener('input',()=>{if(+s.value>+eR.value-30)s.value=+eR.value-30;run()});
+eR.addEventListener('input',()=>{if(+eR.value<+s.value+30)eR.value=+s.value+30;run()});
+dtE.addEventListener('change',()=>{if(!dtE.value)return;eR.value=Math.min(+eR.max,Math.max(+s.value+30,toDay(dtE.value)));run()});
+$('toToday').addEventListener('click',()=>{eR.value=eR.max;run()});a.addEventListener('input',run);fq.addEventListener('change',run);
+dtIn.addEventListener('change',()=>{if(!dtIn.value)return;s.value=Math.min(+eR.value-30,Math.max(+s.min,toDay(dtIn.value)));run()});
+$('pre').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;eR.value=eR.max;s.value=Math.min(+b.dataset.d,+eR.max-30);run()});
 $('chips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st.cur=b.dataset.id;location.hash=st.cur+(st.cmp&&st.cmp!==st.cur?'-vs-'+st.cmp:'')});
 assetSel.addEventListener('change',()=>{st.cur=assetSel.value;location.hash=st.cur+(st.cmp&&st.cmp!==st.cur?'-vs-'+st.cmp:'')});
 cmpSel.addEventListener('change',()=>{st.cmp=cmpSel.value;location.hash=st.cur+(st.cmp?'-vs-'+st.cmp:'-vs-')});
