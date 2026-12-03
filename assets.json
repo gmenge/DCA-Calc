@@ -20,5 +20,6 @@
   {"id": "shib", "name": "Shiba Inu",    "symbol": "SHIB", "source": "coinmetrics", "cm": "shib"},
   {"id": "pepe", "name": "Pepe",         "symbol": "PEPE", "source": "coinmetrics", "cm": "pepe"},
   {"id": "uni",  "name": "Uniswap",      "symbol": "UNI",  "source": "coinmetrics", "cm": "uni"},
-  {"id": "xmr",  "name": "Monero",       "symbol": "XMR",  "source": "coinmetrics", "cm": "xmr"}
+  {"id": "xmr",  "name": "Monero",       "symbol": "XMR",  "source": "coinmetrics", "cm": "xmr"},
+  {"id": "xno",  "name": "Nano",         "symbol": "XNO",  "source": "coinmetrics", "cm": "nano"}
 ]

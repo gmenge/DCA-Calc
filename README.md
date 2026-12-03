@@ -2,7 +2,7 @@
 
 A single-page calculator: pick an asset, a start date, an amount and how often you buy (daily, weekly, every 2 weeks, monthly or quarterly), and see what a dollar-cost-averaging plan would be worth today. Compare any two assets on the same plan, see DCA vs. lump sum, and a year-by-year table.
 
-**Assets:** gold (from 1833) and 21 major cryptocurrencies — Bitcoin (from 2010), Ethereum, BNB, XRP, Solana, Dogecoin, Cardano, TRON, Chainlink, Hyperliquid, Avalanche, Sui, Litecoin, Bitcoin Cash, Stellar, Hedera, Polkadot, Shiba Inu, Pepe, Uniswap and Monero. Stablecoins are left out on purpose: DCA into a dollar-pegged coin always ends where it started.
+**Assets:** gold (from 1833) and 22 cryptocurrencies — Bitcoin (from 2010), Ethereum, BNB, XRP, Solana, Dogecoin, Cardano, TRON, Chainlink, Hyperliquid, Avalanche, Sui, Litecoin, Bitcoin Cash, Stellar, Hedera, Polkadot, Shiba Inu, Pepe, Uniswap, Monero and Nano. Stablecoins are left out on purpose: DCA into a dollar-pegged coin always ends where it started.
 
 Prices refresh **every hour** through GitHub Actions.
 
