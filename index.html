@@ -116,6 +116,7 @@ th:first-child,td:first-child{text-align:left}
 <p class="sub" id="sub">Loading prices…</p>
 <div class="figs">
 <div class="f"><small id="lVal">Worth today</small><span id="vVal">–</span></div>
+<div class="f" id="fEnd" hidden><small id="lEnd">Worth when buying stopped</small><span id="vEnd">–</span></div>
 <div class="f"><small>Total put in</small><span id="vInv">–</span></div>
 <div class="f"><small>Return (ROI)</small><span id="vRoi">–</span></div>
 <div class="f"><small id="lUnits">Stacked</small><span id="vUnits">–</span></div>
@@ -225,8 +226,9 @@ function sim(X,B,T,amt,E){
   let u=0,inv=0,bi=0;const ser=[];
   for(const t of T){while(bi<B.length&&B[bi]<=t){u+=amt/price(X,B[bi]);inv+=amt;bi++}const p=price(X,t);ser.push({t,inv,val:u*p,p})}
   while(bi<B.length){u+=amt/price(X,B[bi]);inv+=amt;bi++}
-  const pE=vp(X,E),val=u*pE,last=ser[ser.length-1];last.val=val;last.inv=inv;last.p=pE;
-  return {u,inv,val,roi:(val-inv)/inv*100,ser,lump:inv/price(X,B[0])*pE,n:B.length,pE};
+  const pN=vp(X,st.E),val=u*pN,last=ser[ser.length-1];last.val=val;last.inv=inv;last.p=pN;
+  const pEnd=vp(X,E);
+  return {u,inv,val,roi:(val-inv)/inv*100,ser,lump:inv/price(X,B[0])*pN,n:B.length,pE:pN,pEnd,valEnd:u*pEnd};
 }
 function setRange(){const X=A[st.cur],lo=X.D[0],hi=st.E;
   for(const r of [s,eR]){r.min=lo;r.max=hi}dtIn.min=dtE.min=iso(lo);dtIn.max=dtE.max=iso(hi);
@@ -261,14 +263,13 @@ function run(){
   dtIn.value=iso(S);dtE.value=iso(E);$('toToday').setAttribute('aria-pressed',now);
   const lo=+s.min,span=(+s.max-lo)||1,fl=$('fill');fl.style.left=((S-lo)/span*100)+'%';fl.style.width=((E-S)/span*100)+'%';
   s.style.zIndex=S>lo+span*0.9?3:2;eR.style.zIndex=S>lo+span*0.9?2:3;
-  const B=buyDays(S,E,f),T=sampleDays(S,E);
+  const B=buyDays(S,E,f),T=sampleDays(S,st.E);
   const O=st.cmp?A[st.cmp]:null,r=sim(X,B,T,amt,E),ro=O?sim(O,B,T,amt,E):null;st.res={r,ro,B,T};
-  const endTxt=now?'today':'on '+fD(E);
   const pr=FQ[f],xn=esc(X.name),on=O?esc(O.name):'';
   for(const b of document.querySelectorAll('#pre button'))b.setAttribute('aria-pressed',now&&+b.dataset.d===S);
-  $('d').textContent=fD(S);$('d2').textContent=now?'today':fD(E);$('lVal').textContent=now?'Worth today':'Worth on '+fD(E);
-  $('h').innerHTML=`$${amt.toLocaleString('en-US')} ${pr[0]} in ${xn} ${now?'since '+fMY(S)+' is worth':'from '+fMY(S)+' to '+fMY(E)+' was worth'} <b>${fM(r.val)}</b> ${endTxt}`;
-  $('sub').textContent=`${r.n.toLocaleString('en-US')} ${pr[1]} buys, ${fM(r.inv)} put in, ${now?`valued at ${X.name}'s latest price (${fM(X.last)}${per(X)}${X.lastTime?', '+new Date(X.lastTime).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):', '+fD(X.lastDay)})`:`valued at ${X.name}'s price on ${fD(E)} (${fM(r.pE)}${per(X)})`}.`+(O?(ro?` The same plan in ${O.name} would ${now?'be':'have been'} worth ${fM(ro.val)}.`:` ${O.name} prices only start in ${fMY(O.D[0])}, so there's no comparison for this date.`):'');
+  $('d').textContent=fD(S);$('d2').textContent=now?'today':fD(E);$('fEnd').hidden=now;$('lEnd').textContent='Worth on '+fD(E);$('vEnd').textContent=fM(r.valEnd);
+  $('h').innerHTML=`$${amt.toLocaleString('en-US')} ${pr[0]} in ${xn} ${now?'since '+fMY(S):'from '+fMY(S)+' to '+fMY(E)} is worth <b>${fM(r.val)}</b> today`;
+  $('sub').textContent=`${r.n.toLocaleString('en-US')} ${pr[1]} buys, ${fM(r.inv)} put in${now?'':` until ${fD(E)}, when the stack was worth ${fM(r.valEnd)}`}. Valued at ${X.name}'s latest price (${fM(X.last)}${per(X)}${X.lastTime?', '+new Date(X.lastTime).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):', '+fD(X.lastDay)}).`+(O?(ro?` The same plan in ${O.name} would be worth ${fM(ro.val)} today.`:` ${O.name} prices only start in ${fMY(O.D[0])}, so there's no comparison for this date.`):'');
   $('vVal').textContent=fM(r.val);$('vInv').textContent=fM(r.inv);
   const e=$('vRoi');e.textContent=fP(r.roi);e.className=r.roi>=0?'pos':'neg';
   $('lUnits').textContent=X.name+' stacked';$('vUnits').textContent=units(X,r.u);$('vAvg').textContent=fM(r.inv/r.u)+per(X);
@@ -279,16 +280,16 @@ function run(){
     if(ro){const mx=Math.max(r.val,ro.val,r.inv),lead=r.val>=ro.val?[X.name,r.val/ro.val]:[O.name,ro.val/r.val];
       $('vsNote').textContent=`The same ${fM(amt)} ${pr[0]} plan from ${fD(S)} to ${now?'today':fD(E)}, run in both. ${lead[0]} ended ${fM(Math.abs(r.val-ro.val))} ahead${lead[1]>=1.995?` (${lead[1]>=100?Math.round(lead[1]).toLocaleString('en-US'):lead[1].toFixed(1)}× as much)`:''}.`;
       const bar=(n,o,c)=>`<div class="bar"><small><span>${n}</span><b>${fM(o)}</b></small><div><span style="width:${(o/mx*100).toFixed(1)}%;background:${c};outline:1px solid #0002"></span></div></div>`;
-      $('vsBody').innerHTML=`<div class="bars">${bar(xn,r.val,colorOf(X.id))}${bar(on,ro.val,colorOf(O.id))}${bar('Money put in',r.inv,'#8fb8ad')}</div><table><tbody>${[['',`<b>${xn}</b>`,`<b>${on}</b>`],['ROI',fP(r.roi),fP(ro.roi)],['Stacked',units(X,r.u),units(O,ro.u)],['Average buy',fM(r.inv/r.u)+per(X),fM(ro.inv/ro.u)+per(O)],[now?'Price today':'Price on '+fMY(E),fM(r.pE)+per(X),fM(ro.pE)+per(O)],['Worst point',worst(r.ser),worst(ro.ser)]].map(c=>`<tr><td>${c[0]}</td><td>${c[1]}</td><td>${c[2]}</td></tr>`).join('')}</tbody></table>`;
+      $('vsBody').innerHTML=`<div class="bars">${bar(xn,r.val,colorOf(X.id))}${bar(on,ro.val,colorOf(O.id))}${bar('Money put in',r.inv,'#8fb8ad')}</div><table><tbody>${[['',`<b>${xn}</b>`,`<b>${on}</b>`],['ROI',fP(r.roi),fP(ro.roi)],['Stacked',units(X,r.u),units(O,ro.u)],['Average buy',fM(r.inv/r.u)+per(X),fM(ro.inv/ro.u)+per(O)],['Price today',fM(r.pE)+per(X),fM(ro.pE)+per(O)],['Worst point',worst(r.ser),worst(ro.ser)]].map(c=>`<tr><td>${c[0]}</td><td>${c[1]}</td><td>${c[2]}</td></tr>`).join('')}</tbody></table>`;
     }else{$('vsNote').textContent='The same plan, same dates, run in both.';$('vsBody').innerHTML=`<div class="na">${on} prices start in ${fMY(O.D[0])}. Move the start date to ${fD(O.D[0])} or later to compare the two.</div>`}}
   // lump sum
   const lumpRoi=(r.lump-r.inv)/r.inv*100;
-  $('lumpNote').textContent=`${X.name}: the same ${fM(r.inv)} invested in one go on ${fD(S)} instead of spread out ${pr[1]==='biweekly'?'every 2 weeks':pr[1]}, valued ${endTxt}. ${r.val>=r.lump?'DCA':'All at once'} came out ahead by ${fM(Math.abs(r.val-r.lump))}.`;
-  $('t2').tBodies[0].innerHTML=[['',`<b>DCA (${pr[1]})</b>`,'<b>All at once</b>'],['Money in',fM(r.inv),fM(r.inv)],[now?'Worth today':'Worth on '+fD(E),fM(r.val),fM(r.lump)],['ROI',fP(r.roi),fP(lumpRoi)],['Bought at',fM(r.inv/r.u)+per(X)+' avg',fM(price(X,S))+per(X)]].map(c=>`<tr><td>${c[0]}</td><td>${c[1]}</td><td>${c[2]}</td></tr>`).join('');
+  $('lumpNote').textContent=`${X.name}: the same ${fM(r.inv)} invested in one go on ${fD(S)} instead of spread out ${pr[1]==='biweekly'?'every 2 weeks':pr[1]}, both valued today. ${r.val>=r.lump?'DCA':'All at once'} came out ahead by ${fM(Math.abs(r.val-r.lump))}.`;
+  $('t2').tBodies[0].innerHTML=[['',`<b>DCA (${pr[1]})</b>`,'<b>All at once</b>'],['Money in',fM(r.inv),fM(r.inv)],['Worth today',fM(r.val),fM(r.lump)],['ROI',fP(r.roi),fP(lumpRoi)],['Bought at',fM(r.inv/r.u)+per(X)+' avg',fM(price(X,S))+per(X)]].map(c=>`<tr><td>${c[0]}</td><td>${c[1]}</td><td>${c[2]}</td></tr>`).join('');
   // years
   $('thr').innerHTML=`<th>Year end</th><th>Put in</th><th>${xn} worth</th><th>${xn} ROI</th>`+(O?`<th>${on} worth</th><th>${on} ROI</th>`:'')+`<th>${X.id==='gold'?'Gold /oz':esc(X.symbol)+' price'}</th>`+(O?`<th>${O.id==='gold'?'Gold /oz':esc(O.symbol)+' price'}</th>`:'');
-  const rows=[],y0=fromDay(S).getUTCFullYear(),y1=fromDay(E).getUTCFullYear();
-  for(let y=y0;y<=y1;y++){const end=y<y1?Math.floor(Date.UTC(y,11,31)/DAY):E;if(end>=S)rows.push([y<y1?y:(now?'Today':fD(E)),end])}
+  const rows=[],y0=fromDay(S).getUTCFullYear(),y1=fromDay(st.E).getUTCFullYear();
+  for(let y=y0;y<=y1;y++){const end=y<y1?Math.floor(Date.UTC(y,11,31)/DAY):st.E;if(end>=S)rows.push([y<y1?y:'Today',end])}
   const acc=Z=>{if(!Z||B[0]<Z.D[0])return rows.map(()=>null);let u=0,inv=0,bi=0;return rows.map(([,end])=>{while(bi<B.length&&B[bi]<=end){u+=amt/price(Z,B[bi]);inv+=amt;bi++}const p=vp(Z,end);return {val:u*p,inv,p}})};
   const q=o=>{if(!o)return '<td>–</td><td>–</td>';const v=(o.val-o.inv)/o.inv*100;return `<td>${fM(o.val)}</td><td class="${v<0?'lose':''}">${fP(v)}</td>`};
   const yx=acc(X),yo=O?acc(O):null;
@@ -311,8 +312,9 @@ function draw(){
   if(yrs.length<=2){[0.25,0.5,0.75].forEach(fr=>{const j=Math.round((ser.length-1)*fr);g+=`<text x="${x(j)}" y="${H-8}" fill="#b9d4cb" font-size="12" text-anchor="middle">${fMY(ser[j].t)}</text>`})}
   const pl=(arr,f)=>arr.map((o,j)=>`${x(j).toFixed(1)},${y(f(o)).toFixed(1)}`).join(' ');
   const pv=pl(ser,o=>o.val),pi=pl(ser,o=>o.inv),po=oser?pl(oser,o=>o.val):'',cx=colorOf(X.id);
+  let stop='';if(st.end!=null){const sj=ser.findIndex(o=>o.t>=st.end);if(sj>0&&sj<ser.length-1){const sx=x(sj),right=sx>L+iw*0.7;stop=`<line x1="${sx}" x2="${sx}" y1="${T}" y2="${T+ih}" stroke="#b9d4cb" stroke-dasharray="3 4"/><text x="${right?sx-6:sx+6}" y="${T+14}" fill="#b9d4cb" font-size="12" text-anchor="${right?'end':'start'}">Buying stopped</text>`}}
   let red='';for(let j=1;j<ser.length;j++)if(ser[j].val<ser[j].inv||ser[j-1].val<ser[j-1].inv)red+=`M${x(j-1).toFixed(1)},${y(ser[j-1].val).toFixed(1)}L${x(j).toFixed(1)},${y(ser[j].val).toFixed(1)}`;
-  svg.innerHTML=`<defs><linearGradient id="gr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${cx}" stop-opacity=".32"/><stop offset="1" stop-color="${cx}" stop-opacity="0"/></linearGradient></defs>${g}<polygon points="${L},${y(0)} ${pv} ${x(ser.length-1)},${y(0)}" fill="url(#gr)"/>${po?`<polyline points="${po}" fill="none" stroke="${colorOf(O.id)}" stroke-opacity=".65" stroke-width="2"/>`:''}<polyline points="${pi}" fill="none" stroke="#8fb8ad" stroke-width="2" stroke-dasharray="5 4"/><polyline points="${pv}" fill="none" stroke="${cx}" stroke-width="2.6" stroke-linejoin="round"/><path d="${red}" fill="none" stroke="#ff6f59" stroke-width="2.6"/><line id="hl" y1="${T}" y2="${T+ih}" stroke="#fff" stroke-opacity=".5" visibility="hidden"/><circle id="hc" r="5" fill="${cx}" stroke="#00463c" stroke-width="2" visibility="hidden"/><rect x="${L}" y="${T}" width="${iw}" height="${ih}" fill="transparent" id="hit"/>`;
+  svg.innerHTML=`<defs><linearGradient id="gr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${cx}" stop-opacity=".32"/><stop offset="1" stop-color="${cx}" stop-opacity="0"/></linearGradient></defs>${g}${stop}<polygon points="${L},${y(0)} ${pv} ${x(ser.length-1)},${y(0)}" fill="url(#gr)"/>${po?`<polyline points="${po}" fill="none" stroke="${colorOf(O.id)}" stroke-opacity=".65" stroke-width="2"/>`:''}<polyline points="${pi}" fill="none" stroke="#8fb8ad" stroke-width="2" stroke-dasharray="5 4"/><polyline points="${pv}" fill="none" stroke="${cx}" stroke-width="2.6" stroke-linejoin="round"/><path d="${red}" fill="none" stroke="#ff6f59" stroke-width="2.6"/><line id="hl" y1="${T}" y2="${T+ih}" stroke="#fff" stroke-opacity=".5" visibility="hidden"/><circle id="hc" r="5" fill="${cx}" stroke="#00463c" stroke-width="2" visibility="hidden"/><rect x="${L}" y="${T}" width="${iw}" height="${ih}" fill="transparent" id="hit"/>`;
   const hit=$('hit'),hl=$('hl'),hc=$('hc');
   const move=ev=>{const rc=svg.getBoundingClientRect();const px=(ev.touches?ev.touches[0].clientX:ev.clientX)-rc.left;const j=Math.max(0,Math.min(ser.length-1,Math.round((px-L)/iw*(ser.length-1))));const o=ser[j],oo=oser?oser[j]:null;
     hl.setAttribute('x1',x(j));hl.setAttribute('x2',x(j));hl.setAttribute('visibility','visible');hc.setAttribute('cx',x(j));hc.setAttribute('cy',y(o.val));hc.setAttribute('visibility','visible');
